@@ -161,7 +161,7 @@ export default function App() {
       <footer>
         Built by <a href="https://www.meghbuch.in">Megh Buch</a> · React 19 · React Compiler 1.0 ·{' '}
         <a href="https://github.com/megh248/react-compiler-lab">GitHub</a> ·{' '}
-        <a href="https://slow-vs-fast.vercel.app/">Slow vs Fast</a>
+        <a href="https://slow-vs-fast-2ppr.vercel.app/">Slow vs Fast</a>
       </footer>
     </main>
   );
