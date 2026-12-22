@@ -65,3 +65,7 @@ React 19.3 · React Compiler 1.0 · Vite 7 · TypeScript
 ---
 
 Built by [Megh Buch](https://meghbuch.in), a frontend engineer focused on React performance. [LinkedIn](https://www.linkedin.com/in/megh-buch)
+
+## Checking the compiler really ran
+
+If a component breaks the Rules of React, the React Compiler skips it without a warning, and the "compiled" numbers would measure plain React. `npm run lint` runs the `eslint-plugin-react-hooks` rules (React Compiler 1.0) and the build fails if any component breaks them.
