@@ -88,7 +88,9 @@ function Benchmark({ setVariant, current }: { setVariant: (v: VariantId) => void
           {running ? 'Running…' : 'Run benchmark'}
         </button>
       </div>
+      {running && <p className="status" role="status">Running… replaying keystrokes on each version.</p>}
       {results.length > 0 && (
+        <div className="table-wrap results-wrap">
         <table className="results">
           <thead>
             <tr><th>Scenario</th><th>Version</th><th className="num">Row renders</th><th className="num">Render time</th><th className="num">vs No memo</th></tr>
@@ -97,18 +99,28 @@ function Benchmark({ setVariant, current }: { setVariant: (v: VariantId) => void
             {results.map((r) => {
               const base = results.find((b) => b.scenario === r.scenario && b.variant === 'naive');
               const pct = base && base.renderMs > 0 ? Math.round((1 - r.renderMs / base.renderMs) * 100) : 0;
+              const same = results.filter((b) => b.scenario === r.scenario);
+              const max = Math.max(...same.map((b) => b.renderMs));
+              const best = same.length === variants.length && r.renderMs === Math.min(...same.map((b) => b.renderMs));
               return (
-                <tr key={r.scenario + r.variant} className={r.variant}>
+                <tr key={r.scenario + r.variant} className={`${r.variant}${best ? ' best' : ''}`}>
                   <td>{scenarios.find((s) => s.id === r.scenario)!.label}</td>
-                  <td>{variants.find((v) => v.id === r.variant)!.label}</td>
+                  <td>{variants.find((v) => v.id === r.variant)!.label}{best && <span className="badge">fastest</span>}</td>
                   <td className="num">{r.rowRenders.toLocaleString()}</td>
-                  <td className="num">{r.renderMs.toFixed(1)} ms</td>
+                  <td className="num">
+                    <span className="bar" aria-hidden="true"><i style={{ width: `${max > 0 ? Math.max(2, (r.renderMs / max) * 100) : 0}%` }} /></span>
+                    {r.renderMs.toFixed(1)} ms
+                  </td>
                   <td className="num">{r.variant === 'naive' ? '—' : `${pct > 0 ? '−' : '+'}${Math.abs(pct)}%`}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+        </div>
+      )}
+      {!running && results.length === variants.length * scenarios.length && (
+        <p className="note">Your numbers depend on your device. What matters is the gap between versions.</p>
       )}
     </section>
   );
@@ -124,10 +136,18 @@ export default function App() {
       <header>
         <h1>React Compiler Lab</h1>
         <p>One dashboard, three ways. Is the React Compiler really the end of <code>useMemo</code>?</p>
+        <p className="how">
+          Click <strong>Run benchmark</strong>. It replays the same keystrokes on each version and compares how much work React did.
+          Or switch tabs and type in the inputs yourself while watching the counters.
+        </p>
+        <nav className="head-links" aria-label="About this project">
+          <a href="https://www.meghbuch.in/blog/react-compiler-lab/">Read the write-up</a>
+          <a href="https://github.com/megh248/react-compiler-lab">Source on GitHub</a>
+        </nav>
       </header>
       <nav className="tabs">
         {variants.map((v) => (
-          <button key={v.id} className={v.id === variant ? 'active' : ''} onClick={() => setVariant(v.id)}>
+          <button key={v.id} className={v.id === variant ? 'active' : ''} aria-pressed={v.id === variant} onClick={() => setVariant(v.id)}>
             {v.label}
           </button>
         ))}
@@ -139,7 +159,9 @@ export default function App() {
         <Active key={variant} />
       </Profiler>
       <footer>
-        Built by <a href="https://meghbuch.in">Megh Buch</a> · React 19 · React Compiler 1.0
+        Built by <a href="https://www.meghbuch.in">Megh Buch</a> · React 19 · React Compiler 1.0 ·{' '}
+        <a href="https://github.com/megh248/react-compiler-lab">GitHub</a> ·{' '}
+        <a href="https://slow-vs-fast.vercel.app/">Slow vs Fast</a>
       </footer>
     </main>
   );

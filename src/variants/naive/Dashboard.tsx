@@ -71,6 +71,7 @@ export default function Dashboard() {
         </label>
       </div>
       <Stats items={visible} />
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Products">
       <table>
         <thead>
           <tr><th>Name</th><th>Category</th><th className="num">Price</th><th className="num">Stock</th><th className="num">Rating</th></tr>
@@ -81,6 +82,7 @@ export default function Dashboard() {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
