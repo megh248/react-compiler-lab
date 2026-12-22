@@ -62,3 +62,11 @@ header .how { margin: -8px 0 12px; color: #4a4f5c; max-width: 680px; font-size: 
   .bar { width: 40px; margin-right: 6px; }
   th, td { padding: 8px 10px; }
 }
+
+/* Controls: one label line each, so all three fields line up */
+.controls label { display: block; font-size: 13px; font-weight: 600; }
+.controls small { margin-left: 4px; font-size: 12px; }
+.controls input, .controls select { display: block; width: 100%; height: 44px; margin-top: 6px; padding: 0 12px; box-sizing: border-box; color: #1a1d24; font-weight: 400; }
+.controls select { appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235f6470' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-position:right 16px center;background-size:12px 8px;background-repeat:no-repeat;padding-right:44px;cursor:pointer; background-color: #fff; }
+.controls input:hover, .controls select:hover { border-color: #aeb3be; }
+.controls input:focus-visible, .controls select:focus-visible { outline: 3px solid #2f5bea; outline-offset: 1px; border-color: #2f5bea; }
