@@ -10,7 +10,7 @@ code { background: #e9ebf0; padding: 1px 6px; border-radius: 4px; }
 .tabs button.active { background: #1a1d24; color: #fff; border-color: #1a1d24; }
 .blurb { color: #5b6170; margin: 10px 0 16px; }
 .live, .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
-.live { grid-template-columns: repeat(3, 1fr) auto; align-items: center; }
+.live { grid-template-columns: repeat(4, 1fr) auto; align-items: center; }
 .live div, .stats div { background: #fff; border: 1px solid #e2e5ea; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; }
 .live span, .stats span { font-size: 12px; color: #6b7180; text-transform: uppercase; letter-spacing: .04em; }
 .live strong, .stats strong { font-size: 20px; margin-top: 4px; font-variant-numeric: tabular-nums; }
@@ -70,3 +70,4 @@ header .how { margin: -8px 0 12px; color: #4a4f5c; max-width: 680px; font-size: 
 .controls select { appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235f6470' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-position:right 16px center;background-size:12px 8px;background-repeat:no-repeat;padding-right:44px;cursor:pointer; background-color: #fff; }
 .controls input:hover, .controls select:hover { border-color: #aeb3be; }
 .controls input:focus-visible, .controls select:focus-visible { outline: 3px solid #2f5bea; outline-offset: 1px; border-color: #2f5bea; }
+.results td.num, .results th.num { white-space: nowrap; }

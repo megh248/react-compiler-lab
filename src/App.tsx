@@ -2,7 +2,7 @@ import { Profiler, useEffect, useState } from 'react';
 import NaiveDashboard from './variants/naive/Dashboard';
 import ManualDashboard from './variants/manual/Dashboard';
 import CompiledDashboard from './variants/compiled/Dashboard';
-import { metrics, onDashboardRender, resetMetrics } from './metrics';
+import { metrics, onDashboardRender, resetMetrics, supportsEventTiming } from './metrics';
 
 export const variants = [
   { id: 'naive', label: 'No memo', blurb: 'Plain React. Every state change re-renders everything.', Component: NaiveDashboard },
@@ -17,21 +17,38 @@ const scenarios: Scenario[] = [
   { id: 'search', label: 'Type a search query', target: 'search', chars: 'pro 1' },
 ];
 
-type Result = { variant: VariantId; scenario: string; commits: number; rowRenders: number; renderMs: number };
+type Result = { variant: VariantId; scenario: string; commits: number; rowRenders: number; renderMs: number; worstLatencyMs: number; avgLatencyMs: number };
 
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+// Resolves just after the browser has painted the frame that follows the event:
+// rAF runs before paint, and a message posted from it is handled after paint.
+const afterNextPaint = () =>
+  new Promise<void>((r) =>
+    requestAnimationFrame(() => {
+      const ch = new MessageChannel();
+      ch.port1.onmessage = () => r();
+      ch.port2.postMessage(0);
+    }),
+  );
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
 
 // Simulates real keystrokes: sets the input value and fires the same 'input' event a user would.
+// Also times each keystroke from the event to the next paint (input latency), the
+// part of INP that render time leaves out: event handling, commit, layout and paint.
 async function typeInto(target: string, chars: string) {
   const el = document.querySelector<HTMLInputElement>(`[data-bench="${target}"]`);
   if (!el) throw new Error(`Missing input ${target}`);
+  const latencies: number[] = [];
   for (const ch of chars) {
+    const start = performance.now();
     valueSetter.call(el, el.value + ch);
     el.dispatchEvent(new Event('input', { bubbles: true }));
+    await afterNextPaint();
+    latencies.push(performance.now() - start);
     await nextFrame();
   }
+  return latencies;
 }
 
 // Live counters, polled outside React's render of the dashboard so they don't add renders themselves.
@@ -49,6 +66,10 @@ function LiveMetrics({ variant }: { variant: VariantId }) {
       <div><span>Commits</span><strong>{snap.commits}</strong></div>
       <div><span>Row renders</span><strong>{snap.rowRenders.toLocaleString()}</strong></div>
       <div><span>Render time</span><strong>{snap.renderMs.toFixed(1)} ms</strong></div>
+      <div title="The browser's Event Timing API: your slowest real interaction, from input to the next paint. This is what INP reports for a page with few interactions.">
+        <span>Slowest interaction (INP)</span>
+        <strong>{supportsEventTiming ? (snap.interactions ? `${Math.round(snap.worstInteractionMs)} ms` : '—') : 'n/a'}</strong>
+      </div>
       <button onClick={() => { resetMetrics(); setSnap({ ...metrics }); }}>Reset</button>
     </div>
   );
@@ -66,9 +87,12 @@ function Benchmark({ setVariant, current }: { setVariant: (v: VariantId) => void
         setVariant(v.id);
         await wait(400); // let the fresh dashboard mount and settle
         resetMetrics();
-        await typeInto(scenario.target, scenario.chars);
+        const lat = await typeInto(scenario.target, scenario.chars);
         await wait(100);
-        out.push({ variant: v.id, scenario: scenario.id, commits: metrics.commits, rowRenders: metrics.rowRenders, renderMs: metrics.renderMs });
+        out.push({
+          variant: v.id, scenario: scenario.id, commits: metrics.commits, rowRenders: metrics.rowRenders, renderMs: metrics.renderMs,
+          worstLatencyMs: Math.max(...lat), avgLatencyMs: lat.reduce((a, b) => a + b, 0) / lat.length,
+        });
         setResults([...out]);
       }
     }
@@ -93,7 +117,7 @@ function Benchmark({ setVariant, current }: { setVariant: (v: VariantId) => void
         <div className="table-wrap results-wrap">
         <table className="results">
           <thead>
-            <tr><th>Scenario</th><th>Version</th><th className="num">Row renders</th><th className="num">Render time</th><th className="num">vs No memo</th></tr>
+            <tr><th>Scenario</th><th>Version</th><th className="num">Row renders</th><th className="num">Render time</th><th className="num">vs No memo</th><th className="num" title="Slowest keystroke, from the input event to the next paint">Worst input → paint</th><th className="num">Avg input → paint</th></tr>
           </thead>
           <tbody>
             {results.map((r) => {
@@ -112,6 +136,8 @@ function Benchmark({ setVariant, current }: { setVariant: (v: VariantId) => void
                     {r.renderMs.toFixed(1)} ms
                   </td>
                   <td className="num">{r.variant === 'naive' ? '—' : `${pct > 0 ? '−' : '+'}${Math.abs(pct)}%`}</td>
+                  <td className="num">{r.worstLatencyMs.toFixed(1)} ms</td>
+                  <td className="num">{r.avgLatencyMs.toFixed(1)} ms</td>
                 </tr>
               );
             })}
@@ -120,7 +146,11 @@ function Benchmark({ setVariant, current }: { setVariant: (v: VariantId) => void
         </div>
       )}
       {!running && results.length === variants.length * scenarios.length && (
-        <p className="note">Your numbers depend on your device. What matters is the gap between versions.</p>
+        <p className="note">
+          <strong>Render time</strong> is React's own work, summed over all keystrokes. <strong>Input → paint</strong> is what you feel: each keystroke timed from the
+          event until the browser paints the next frame, so it adds event handling, commit, layout and paint, and includes waiting for that frame (up to about 16 ms
+          at 60 Hz). Your numbers depend on your device; what matters is the gap between versions.
+        </p>
       )}
     </section>
   );
@@ -138,7 +168,7 @@ export default function App() {
         <p>One dashboard, three ways. Is the React Compiler really the end of <code>useMemo</code>?</p>
         <p className="how">
           Click <strong>Run benchmark</strong>. It replays the same keystrokes on each version and compares how much work React did.
-          Or switch tabs and type in the inputs yourself while watching the counters.
+          Or switch tabs and type in the inputs yourself while watching the counters, including your real INP.
         </p>
         <nav className="head-links" aria-label="About this project">
           <a href="https://www.meghbuch.in/blog/react-compiler-lab/">Read the write-up</a>
